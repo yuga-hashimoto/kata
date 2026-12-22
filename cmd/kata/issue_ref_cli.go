@@ -163,24 +163,9 @@ func resolveProjectIDAndNameForRef(
 		return 0, "", err
 	}
 	if refProjectName == "" {
-		return archivedWorkspaceProject(a, workspaceProjectName(startPath), err)
+		refProjectName = workspaceProjectName(startPath)
 	}
 	project, err := resolveProjectSelectorIncludingArchived(a, refProjectName)
-	return project.ID, project.Name, err
-}
-
-func archivedWorkspaceProject(a daemonAPI, name string, notFound error) (int64, string, error) {
-	if name == "" {
-		return 0, "", notFound
-	}
-	projects, err := loadProjectRefsIncludingArchived(a)
-	if err != nil {
-		return 0, "", err
-	}
-	project, found, err := uniqueProjectMatch(name, projects, projectNameExact)
-	if !found && err == nil {
-		return 0, "", notFound
-	}
 	return project.ID, project.Name, err
 }
 
