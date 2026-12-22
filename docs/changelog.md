@@ -8,13 +8,13 @@ All notable changes to kata, grouped by release. Versioned releases start with
 0.5.0; earlier entries are a retroactive project history grouped by ISO week.
 
 ## Unreleased
+
 - See what `kata edit` and `kata reopen` did to an issue. `kata edit --agent`
   lists only the fields that changed, including a body read from a file or
   stdin. Setting `--owner` on a timed claim makes it permanent even if the
   owner is unchanged, and the result now says so. `kata reopen` shows the owner
   it kept and that the assignment has no expiry. See
   [Mutations](reference/agent-output.md#mutations).
-
 - Preview a close, move, or agent hook or instruction change with `--dry-run`.
   Existing scripts can keep using `--dry`. Conflicting values stop the command
   before it makes changes. This restores the spelling removed in
