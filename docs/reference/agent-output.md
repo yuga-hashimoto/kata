@@ -1,7 +1,7 @@
 ---
 title: Agent output format
 description: Reference Kata's compact, stable agent output format and its command-specific response contracts.
-last_edited: 2026-12-19
+last_edited: 2026-12-22
 ---
 
 # Agent output format
@@ -147,6 +147,24 @@ Status: deleted
 Deleted: true
 Undo: kata restore abc4 --agent
 ```
+
+An edit lists the fields it changed under `Changes:`, using `title`, `body`,
+`owner`, `expiry`, `priority`, and `links`. A field set to its current value is
+not listed. `expiry` means the edit kept the owner but made a timed claim
+permanent:
+
+```text
+OK edit abc4 changed=true
+Issue: abc4 "Fix login race"
+Status: open
+Changes: expiry
+Owner: agent-a
+Assignment-Expires-On: never
+```
+
+An edit that sets the owner, and a `reopen` of an issue that still has one,
+print `Owner:` and `Assignment-Expires-On:`. The second line is `never` for a
+permanent assignment.
 
 Kata emits an `Undo:` line only when the follow-up command is factual and
 mechanically correct. Generic `Next:` guidance is intentionally left out of the
