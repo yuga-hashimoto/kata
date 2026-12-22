@@ -16,6 +16,14 @@ import (
 	"go.kenn.io/kata/internal/testenv"
 )
 
+func TestMetaGetProjectOverride(t *testing.T) {
+	env, dir, _ := setupCLIWorkspace(t)
+	_, pid := initLocalBoundWorkspace(t, env, "alpha")
+	ref := createIssue(t, env, pid, "metadata")
+	out := runCLI(t, env, dir, "--project", "alpha", "meta", "get", ref, "--agent")
+	assert.Contains(t, out, "OK meta get alpha#"+ref+" ")
+}
+
 func TestMetaGetUsesMetadataEndpoint(t *testing.T) {
 	var metadataCalls atomic.Int64
 	var showCalls atomic.Int64
@@ -42,7 +50,7 @@ func TestMetaGetUsesMetadataEndpoint(t *testing.T) {
 		"--json", "--project", "example-project", "meta", "get", "abc4")
 	require.NoError(t, err, stderr)
 	assert.JSONEq(t,
-		`{"kata_api_version":1,"ref":"abc4","revision":4,"metadata":{"custom":{"nested":[1,true,"x"]}}}`,
+		`{"kata_api_version":1,"ref":"example-project#abc4","revision":4,"metadata":{"custom":{"nested":[1,true,"x"]}}}`,
 		stdout)
 	assert.Equal(t, int64(1), metadataCalls.Load())
 	assert.Equal(t, int64(0), showCalls.Load())

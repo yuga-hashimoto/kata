@@ -68,10 +68,7 @@ func issueRefAndProjectForOutput(a daemonAPI, requestedID int64, requestedName s
 	if body.Project.Name == "" {
 		return fallback(fmt.Errorf("project display lookup returned no name"))
 	}
-	if body.Project.Name == requestedName {
-		return currentIssueOutputRef(body.Project.Name, issue.ShortID), body.Project.Name, nil
-	}
-	return textsafe.Line(body.Project.Name + "#" + issue.ShortID), body.Project.Name, nil
+	return currentIssueOutputRef(body.Project.Name, issue.ShortID), body.Project.Name, nil
 }
 
 func mutationIssueRefForOutput(cmd *cobra.Command, data []byte, requestedProject string) (string, error) {
@@ -93,10 +90,7 @@ func mutationIssueRefForOutput(cmd *cobra.Command, data []byte, requestedProject
 	// Fresh issue events already carry the current canonical project name.
 	// Replayed receipts can retain an earlier project name or ownership.
 	if body.Changed && !body.Reused && body.Event != nil && body.Event.ProjectID == body.Issue.ProjectID && body.Event.ProjectName != "" {
-		if body.Event.ProjectName == requestedProject {
-			return currentIssueOutputRef(requestedProject, body.Issue.ShortID), nil
-		}
-		return textsafe.Line(body.Event.ProjectName + "#" + body.Issue.ShortID), nil
+		return currentIssueOutputRef(body.Event.ProjectName, body.Issue.ShortID), nil
 	}
 	a, err := dialDaemon(cmd.Context())
 	if err != nil {
