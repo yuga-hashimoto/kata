@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.kenn.io/kata/internal/config"
 	"go.kenn.io/kata/internal/db"
 	"go.kenn.io/kata/internal/testenv"
 )
@@ -115,9 +116,10 @@ func TestHistoricalOutputUsesResolvedProjectContext(t *testing.T) {
 		for _, historical := range []bool{false, true} {
 			t.Run(mode+map[bool]string{false: "/current", true: "/historical"}[historical], func(t *testing.T) {
 				env, dir, target, moved, oldRef := historicalOutputFixture(t)
-				ref, expected := moved.ShortID, moved.ShortID
+				t.Chdir(dir)
+				ref, expected := moved.ShortID, target.Name+"#"+moved.ShortID
 				if historical {
-					ref, expected = "source-project#"+oldRef, target.Name+"#"+moved.ShortID
+					ref = "source-project#" + oldRef
 				}
 				output := runCLI(t, env, dir, "--project", target.Name, "show", ref, "--format", mode)
 				first := strings.Fields(strings.SplitN(output, "\n", 2)[0])
@@ -189,9 +191,15 @@ func TestHistoricalOutputLookupFailureUsesStableUID(t *testing.T) {
 
 func TestQualifiedOutputRoundTrip(t *testing.T) {
 	env, dir, target, issue, _ := historicalOutputFixture(t)
+	t.Chdir(dir)
 	ref := target.Name + "#" + issue.ShortID
+	own := runCLI(t, env, dir, "show", "source-project#"+issue.ShortID, "--agent")
+	require.Equal(t, issue.ShortID, strings.Fields(own)[2])
+	workspace := t.TempDir()
+	require.NoError(t, config.WriteProjectConfig(workspace, target.Name))
 	for _, args := range [][]string{
 		{"show", ref},
+		{"show", issue.ShortID, "--workspace", workspace},
 		{"meta", "set", ref, "x.check", "new"},
 		{"meta", "unset", ref, "x.check"},
 		{"claim", ref},
@@ -210,4 +218,6 @@ func TestQualifiedOutputRoundTrip(t *testing.T) {
 			require.Equal(t, issue.UID, shown.Issue.UID, output)
 		})
 	}
+	deleted := runCLI(t, env, dir, "delete", ref, "--force", "--confirm", "DELETE "+ref, "--agent")
+	require.Equal(t, ref, strings.Fields(deleted)[2])
 }
