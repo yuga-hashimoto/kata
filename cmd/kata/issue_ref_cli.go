@@ -163,13 +163,25 @@ func resolveProjectIDAndNameForRef(
 		return 0, "", err
 	}
 	if refProjectName == "" {
-		refProjectName = workspaceProjectName(startPath)
+		return archivedWorkspaceProject(a, workspaceProjectName(startPath), err)
 	}
 	project, err := resolveProjectSelectorIncludingArchived(a, refProjectName)
+	return project.ID, project.Name, err
+}
+
+func archivedWorkspaceProject(a daemonAPI, name string, notFound error) (int64, string, error) {
+	if name == "" {
+		return 0, "", notFound
+	}
+	projects, err := loadProjectRefsIncludingArchived(a)
 	if err != nil {
 		return 0, "", err
 	}
-	return project.ID, project.Name, nil
+	project, found, err := uniqueProjectMatch(name, projects, projectNameExact)
+	if !found && err == nil {
+		return 0, "", notFound
+	}
+	return project.ID, project.Name, err
 }
 
 // hydrateRefWithQualified does a daemon GET to resolve the issue's short_id
