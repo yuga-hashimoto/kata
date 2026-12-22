@@ -1045,3 +1045,94 @@ func postJSONExpectOK(ctx context.Context, url string, body any, ifMatch string)
 	}
 	return nil
 }
+
+func TestWaitRecheck(t *testing.T) {
+	for _, tc := range []struct {
+		name                                string
+		remember, timeout, transient, reply bool
+	}{
+		{name: "remember first match", remember: true},
+		{name: "reopened stays pending", timeout: true},
+		{name: "closed again"},
+		{name: "failed reread", transient: true},
+		{name: "reply after reopen", reply: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env, dir, pid := setupCLIWorkspace(t)
+			a := createIssue(t, env, pid, "first")
+			b := createIssue(t, env, pid, "second")
+			require.NoError(t, closeIssueHTTP(t.Context(), env, pid, a))
+			backend, err := url.Parse(env.URL)
+			require.NoError(t, err)
+			path := fmt.Sprintf("/api/v1/projects/%d/issues/", pid)
+			var readsA, readsB atomic.Int32
+			proxy := &httputil.ReverseProxy{
+				Rewrite: func(r *httputil.ProxyRequest) { r.SetURL(backend) },
+				ModifyResponse: func(resp *http.Response) error {
+					if resp.Request.Method != http.MethodGet || resp.StatusCode != http.StatusOK {
+						return nil
+					}
+					ctx := resp.Request.Context()
+					switch resp.Request.URL.Path {
+					case path + b:
+						if readsB.Add(1) == 1 {
+							return closeIssueHTTP(ctx, env, pid, b)
+						}
+					case path + a:
+						switch readsA.Add(1) {
+						case 1:
+							if tc.transient {
+								return nil
+							}
+							err := postJSONExpectOK(ctx, env.URL+path+a+"/actions/reopen", map[string]any{"actor": "tester", "source": "tui"}, "")
+							if err != nil || !tc.reply {
+								return err
+							}
+							_, err = env.DB.ExecContext(ctx, `UPDATE issues SET metadata='{"notify.cmVhZGVy":{"from":"worker","message":"new","re":"reply"}}' WHERE short_id=?`, a)
+							return err
+						case 2:
+							if tc.transient {
+								resp.StatusCode = http.StatusServiceUnavailable
+							} else if !tc.timeout && !tc.reply {
+								return closeIssueHTTP(ctx, env, pid, a)
+							}
+						}
+					}
+					return nil
+				},
+			}
+			srv := httptest.NewServer(proxy)
+			t.Cleanup(srv.Close)
+			args := []string{"--workspace", dir, "wait", a, b, "--all"}
+			if !tc.remember {
+				args = append(args, "--recheck")
+			}
+			if tc.reply {
+				t.Setenv("KATA_INBOX_USER", "reader")
+				args = append(args, "--until", "reply")
+			}
+			if tc.timeout {
+				args = append(args, "--json", "--poll-interval", "2s", "--timeout", "3s")
+			} else {
+				args = append(args, "--agent", "--poll-interval", waitFastPoll, "--timeout", waitSafetyNet)
+			}
+			stdout, _, err := executeRootCapture(t, contextWithBaseURL(t.Context(), srv.URL), args...)
+			if tc.timeout {
+				_ = requireCLIError(t, err, ExitWaitTimeout)
+				out := parseWaitJSON(t, stdout)
+				assert.Equal(t, []string{a}, out.Pending)
+				assert.Equal(t, []string{b}, waitResultRefs(out.Results))
+				return
+			}
+			require.NoError(t, err)
+			reason := "closed"
+			if tc.reply {
+				reason = "reply"
+			}
+			assert.Equal(t, fmt.Sprintf("OK wait %s reason=%s\nOK wait %s reason=closed\n", a, reason, b), stdout)
+			if tc.transient {
+				assert.GreaterOrEqual(t, readsA.Load(), int32(3))
+			}
+		})
+	}
+}
