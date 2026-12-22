@@ -270,8 +270,8 @@ func TestShow_AgentOutputRendersIssueBodyLabelsAndComments(t *testing.T) {
 
 	out := runCLI(t, env, dir, "--agent", "show", created.Issue.ShortID)
 
-	assert.Contains(t, out, "OK show "+created.Issue.ShortID+"\n")
-	assert.Contains(t, out, "Issue: "+created.Issue.ShortID+" \"Safari callback\"\n")
+	assert.Contains(t, out, "OK show kata#"+created.Issue.ShortID+"\n")
+	assert.Contains(t, out, "Issue: kata#"+created.Issue.ShortID+" \"Safari callback\"\n")
 	assert.Contains(t, out, "Status: open\n")
 	assert.Contains(t, out, "Labels: bug,safari\n")
 	assert.Contains(t, out, "Priority: 2\n")
@@ -657,8 +657,8 @@ func TestBriefReusesShowAgentPacket(t *testing.T) {
 
 	out := runCLI(t, env, dir, "--agent", "brief", ref)
 
-	assert.Contains(t, out, "OK brief "+ref+"\n")
-	assert.Contains(t, out, "Issue: "+ref+" \"brief task\"\n")
+	assert.Contains(t, out, "OK brief kata#"+ref+"\n")
+	assert.Contains(t, out, "Issue: kata#"+ref+" \"brief task\"\n")
 	assert.Contains(t, out, "work.attention")
 }
 

@@ -13,7 +13,7 @@ func TestCreate_WithPriority(t *testing.T) {
 	pid := resolvePIDViaHTTP(t, env.URL, dir)
 
 	out := runCLI(t, env, dir, "--quiet", "create", "p1 issue", "--priority", "1")
-	short := strings.TrimSpace(out)
+	short := strings.TrimPrefix(strings.TrimSpace(out), "kata#")
 
 	b := fetchIssueViaHTTP(t, env, pid, short)
 	require.NotNil(t, b.Issue.Priority)

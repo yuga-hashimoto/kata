@@ -98,8 +98,8 @@ func TestEvents_OneShotAgentOutput(t *testing.T) {
 	require.Len(t, lines, 4, "agent output should be header plus one row per event: %q", out)
 	assert.Equal(t, "OK events count=3 next_after_id=3", lines[0])
 	assert.Equal(t, "- id=1 type=project.created project=kata actor=system", lines[1])
-	assert.Equal(t, "- id=2 type=issue.created project=kata issue="+first+" actor=user-a", lines[2])
-	assert.Equal(t, "- id=3 type=issue.created project=kata issue="+second+" actor=user-a", lines[3])
+	assert.Equal(t, "- id=2 type=issue.created project=kata issue="+strings.TrimPrefix(first, "kata#")+" actor=user-a", lines[2])
+	assert.Equal(t, "- id=3 type=issue.created project=kata issue="+strings.TrimPrefix(second, "kata#")+" actor=user-a", lines[3])
 }
 
 func TestEvents_OneShotAgentResetRequired(t *testing.T) {

@@ -29,8 +29,8 @@ func TestPurge_AgentOutput(t *testing.T) {
 
 	out := runCLI(t, env, dir, "--agent", "purge", short, "--force", "--confirm", "PURGE kata#"+short)
 
-	assert.Regexp(t, `(?m)^OK purge `+short, out)
-	assert.Contains(t, out, `Issue: `+short+` vaporize`)
+	assert.Regexp(t, `(?m)^OK purge kata#`+short, out)
+	assert.Contains(t, out, `Issue: kata#`+short+` vaporize`)
 	assert.Contains(t, out, "Status: purged")
 }
 

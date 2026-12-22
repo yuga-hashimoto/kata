@@ -509,7 +509,7 @@ func TestScheduleRepeatAgentOutputStartsWithOK(t *testing.T) {
 	for action, out := range map[string]string{"started": start, "changed": change, "stopped": stop} {
 		lines := strings.Split(strings.TrimSpace(out), "\n")
 		require.Len(t, lines, 1, action)
-		assert.Contains(t, lines[0], "OK schedule ref="+ref, action)
+		assert.Contains(t, lines[0], "OK schedule ref=kata#"+ref, action)
 		assert.Contains(t, lines[0], "repeat="+action, action)
 	}
 	assert.Contains(t, start, "rrule=FREQ=WEEKLY")

@@ -170,7 +170,7 @@ func TestNext_JSONFullUsesShowEnvelope(t *testing.T) {
 	assert.NotContains(t, got, "issues")
 	var issue map[string]any
 	require.NoError(t, json.Unmarshal(got["issue"], &issue))
-	assert.Equal(t, ref, issue["short_id"])
+	assert.Equal(t, strings.TrimPrefix(ref, "kata#"), issue["short_id"])
 	assert.Equal(t, "json full candidate", issue["title"])
 }
 

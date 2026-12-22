@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"encoding/json/jsontext"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -47,7 +48,7 @@ func TestList_MetaFilterEquality(t *testing.T) {
 	_ = runCLI(t, env, dir, "--quiet", "create", "ok one", "--meta", "work.attention=ok")
 
 	out := runCLI(t, env, dir, "list", "--meta", "work.attention=stuck")
-	assert.Contains(t, out, stuck)
+	assert.Contains(t, out, strings.TrimPrefix(stuck, "kata#"))
 	assert.NotContains(t, out, "ok one")
 	assert.Contains(t, out, "stuck one")
 }

@@ -422,7 +422,7 @@ func TestCreate_ConflictReportsExistingIssues(t *testing.T) {
 			if conflict == "multiple_candidates" {
 				second := runCLI(t, env, dir, "--quiet", "--as", "test-agent", "create",
 					"fix login crash", "--body", "login crashes on startup", "--force-new")
-				refs = append(refs, "example-project#"+strings.TrimSpace(second))
+				refs = append(refs, strings.TrimSpace(second))
 			}
 			for _, mode := range []string{"agent", "json", "human"} {
 				t.Run(mode, func(t *testing.T) {
@@ -912,14 +912,14 @@ func TestCreate_LookalikesReportListsMatches(t *testing.T) {
 	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
 	second, created := strings.CutPrefix(lines[0], "OK create ")
 	require.True(t, created, stdout)
-	assert.Contains(t, lines, "Lookalike: example-project#"+first+" (open)")
+	assert.Contains(t, lines, "Lookalike: "+first+" (open)")
 
 	stdout, _, err = executeRootCapture(t, ctx, append(args, "--format", "human")...)
 	require.NoError(t, err)
 	lines = strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
 	require.Len(t, lines, 2, stdout)
 	// The issue the agent-mode create added has the same body, so it scores higher.
-	assert.Equal(t, "look-alikes: example-project#"+second+" (open), example-project#"+first+" (open)", lines[1])
+	assert.Equal(t, "look-alikes: "+second+" (open), "+first+" (open)", lines[1])
 }
 
 // A daemon older than the look-alike fields sends no status, and a closed

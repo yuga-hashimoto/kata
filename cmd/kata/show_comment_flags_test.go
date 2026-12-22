@@ -37,7 +37,7 @@ func TestShowCommentFlagReadsOneComment(t *testing.T) {
 	issue, comments := createShowFlagsIssue(t, env, pid, "issue body text", "first comment", "second comment")
 
 	last := runCLI(t, env, dir, "--agent", "show", issue.ShortID, "--comment", "last")
-	assert.True(t, strings.HasPrefix(last, "OK show "+issue.ShortID+"\n"))
+	assert.True(t, strings.HasPrefix(last, "OK show kata#"+issue.ShortID+"\n"))
 	assert.Contains(t, last, "```text\nsecond comment\n```")
 	assert.NotContains(t, last, "first comment")
 	assert.NotContains(t, last, "issue body text")

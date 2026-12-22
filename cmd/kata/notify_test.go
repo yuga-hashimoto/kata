@@ -35,7 +35,7 @@ func TestNotifyAgentOutputUsesCommandHeader(t *testing.T) {
 	env, dir, _, ref := setupWorkspaceWithIssue(t, "agent output")
 	out := runCLIAs(t, env, dir, "agent-a", "--agent", "notify", ref,
 		"--to", "reviewer", "--message", "review it")
-	assert.Contains(t, out, "OK notify "+ref+" to=reviewer changed=true")
+	assert.Contains(t, out, "OK notify kata#"+ref+" to=reviewer changed=true")
 }
 
 func TestNotifyUsesAuthenticatedActor(t *testing.T) {
