@@ -50,14 +50,14 @@ func activeProjectByID(ctx context.Context, store db.Storage, id int64) (db.Proj
 // the caller cannot read exists.
 func archivedProjectError(ctx context.Context, p db.Project) error {
 	plain := api.NewError(404, "project_not_found", "project not found", "", nil)
-	if !canSeeArchived(ctx, p) {
+	if !canSeeProjectDetails(ctx, p) {
 		return plain
 	}
 	return api.NewError(404, "project_not_found", "project not found",
 		"project "+p.Name+" is archived; run 'kata projects restore "+p.Name+"' to bring it back", nil)
 }
 
-func canSeeArchived(ctx context.Context, p db.Project) bool {
+func canSeeProjectDetails(ctx context.Context, p db.Project) bool {
 	if authorizeProjectTarget(ctx, p.UID) != nil {
 		return false
 	}
@@ -1001,7 +1001,7 @@ func projectNotInitialized(ctx context.Context, store db.Storage, message, name,
 		if err != nil && !errors.Is(err, db.ErrNotFound) {
 			return internalAPIError(err)
 		}
-		if err == nil && project.DeletedAt != nil && canSeeArchived(ctx, project) {
+		if err == nil && project.DeletedAt != nil && canSeeProjectDetails(ctx, project) {
 			hint = fmt.Sprintf(`run "kata projects restore %d"`, project.ID)
 			if initCommand != "" {
 				hint += fmt.Sprintf(`, then %s in this workspace`, initCommand)

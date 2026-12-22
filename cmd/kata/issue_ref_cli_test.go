@@ -137,3 +137,18 @@ func TestAddAndRemoveRefsResolveIdentically(t *testing.T) {
 
 	assert.Equal(t, add, remove)
 }
+
+func TestIssueMissNamesProject(t *testing.T) {
+	env, dir, _ := setupCLIWorkspace(t)
+	for _, args := range [][]string{
+		{"show", "y2ta", "--json"},
+		{"meta", "set", "y2ta", "x.check", "done", "--agent"},
+		{"meta", "get", "y2ta", "x.check"},
+		{"claim", "y2ta", "--if-unowned", "--ttl", "2h"},
+	} {
+		_, stderr, err := executeRootCapture(t, contextWithBaseURL(t.Context(), env.URL), append([]string{"--workspace", dir}, args...)...)
+		assert.Equal(t, "issue_not_found", requireCLIError(t, err, ExitNotFound).Code)
+		assert.Contains(t, stderr, "issue y2ta not found in project kata")
+		assert.Contains(t, stderr, "project#id")
+	}
+}
