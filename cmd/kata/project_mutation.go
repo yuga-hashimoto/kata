@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/spf13/cobra"
 	kataclient "go.kenn.io/kata/pkg/client"
@@ -81,15 +80,7 @@ func prepareIssueMutation(cmd *cobra.Command, ref string, resolveNow bool) (*pro
 }
 
 func prepareIssueMutationWith(cmd *cobra.Command, a daemonAPI, start, ref string, resolveNow bool) (*projectMutation, resolvedIssueRef, error) {
-	project := strings.TrimSpace(flags.Project)
-	// ResolveRef fills ProjectName for both explicit and inherited names.
-	// Preserve the source so workspace-bound refs retain alias resolution
-	// and binding repair after a project rename or merge.
-	workspaceBound := project == "" && !strings.Contains(ref, "#")
-	if project == "" {
-		project = workspaceProjectName(start)
-	}
-	parsed, err := ResolveRef(ref, project)
+	parsed, workspaceBound, err := parseCommandRef(start, ref)
 	if err != nil {
 		return nil, resolvedIssueRef{}, refError(err)
 	}
