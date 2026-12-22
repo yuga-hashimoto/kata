@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 	"os"
 	"path"
@@ -603,33 +602,20 @@ func TestInitOfferBindingNamesUnknownProject(t *testing.T) {
 		require.NoError(t, lookupErr)
 		assert.Equal(t, "issue_not_found", requireCLIError(t, err, ExitNotFound).Code)
 	})
-	for _, answer := range []string{"y", "n"} {
-		t.Run("alias on active project, "+answer, func(t *testing.T) {
-			env, dir := offerEnv(t)
-			_, issue := registeredCheckout(t, env, dir)
-			before := bind(t, dir, "named-project")
-			stubIsTTY(t, false)
-			_, _, want := runCLIWithErr(t, env, dir, "close", issue.ShortID, "--wontfix", "-m", reason)
-			wantErr := requireCLIError(t, want, ExitNotFound)
+	t.Run("active alias skips init", func(t *testing.T) {
+		env, dir := offerEnv(t)
+		project, issue := registeredCheckout(t, env, dir)
+		bind(t, dir, "named-project")
 
-			_, stderr, err := runAtTerminal(t, env, dir, answer+"\n", "close", issue.ShortID, "--wontfix", "-m", reason)
+		_, stderr, err := runAtTerminal(t, env, dir, "", "close", issue.ShortID, "--wontfix", "-m", reason)
 
-			assert.Contains(t, stderr, initOfferPrompt)
-			got, ok := errors.AsType[*cliError](err)
-			require.True(t, ok, "%v", err)
-			if answer == "y" {
-				assert.Equal(t, "project_alias_conflict", got.Code)
-			} else {
-				assert.Equal(t, wantErr.Message, got.Message)
-			}
-			still, err := env.DB.IssueByID(t.Context(), issue.ID)
-			require.NoError(t, err)
-			assert.Equal(t, "open", still.Status)
-			after, readErr := os.ReadFile(filepath.Join(dir, config.ProjectConfigFilename)) //nolint:gosec // test-controlled path
-			require.NoError(t, readErr)
-			assert.Equal(t, before, after)
-		})
-	}
+		require.NoError(t, err)
+		assert.NotContains(t, stderr, initOfferPrompt)
+		closed, err := env.DB.IssueByID(t.Context(), issue.ID)
+		require.NoError(t, err)
+		assert.Equal(t, "closed", closed.Status)
+		assert.Equal(t, project.Name, boundName(t, dir))
+	})
 }
 
 // An empty noninteractive edit in an unlinked folder keeps main's error: the
