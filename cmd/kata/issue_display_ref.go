@@ -23,11 +23,8 @@ func issueOutputFallback(issue issueIdentityForOutput, err error) (string, error
 	return "", err
 }
 
-// A follow-up from the same directory may omit --project and --workspace.
+// A workspace can still select a renamed project after another project takes its old name.
 func currentIssueOutputRef(project, shortID string) string {
-	if start, err := resolveStartPath(""); err == nil && project == workspaceProjectName(start) {
-		return textsafe.Line(shortID)
-	}
 	return textsafe.Line(qualifiedIssueRef(shortID, project))
 }
 
