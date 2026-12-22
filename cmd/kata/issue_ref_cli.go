@@ -151,9 +151,6 @@ func resolveProjectIDAndNameForRef(
 	startPath, refProjectName string,
 	includeArchived bool,
 ) (int64, string, error) {
-	if strings.TrimSpace(refProjectName) == "" {
-		return resolveProjectIDAndNameWithClient(a, startPath)
-	}
 	saved := flags.Project
 	flags.Project = refProjectName
 	defer func() { flags.Project = saved }()
@@ -164,6 +161,9 @@ func resolveProjectIDAndNameForRef(
 	var cliErr *cliError
 	if !errors.As(err, &cliErr) || cliErr.Kind != kindNotFound {
 		return 0, "", err
+	}
+	if refProjectName == "" {
+		refProjectName = workspaceProjectName(startPath)
 	}
 	project, err := resolveProjectSelectorIncludingArchived(a, refProjectName)
 	if err != nil {

@@ -90,13 +90,12 @@ func resolveUIIssuePath(cmd *cobra.Command, prepared client.PreparedWebUI, rawRe
 	if err != nil {
 		return "", err
 	}
-	bareProject := strings.TrimSpace(flags.Project)
-	if bareProject == "" {
-		bareProject = workspaceProjectName(start)
-	}
-	parsed, err := ResolveRef(rawRef, bareProject)
+	parsed, workspaceBound, err := parseCommandRef(start, rawRef)
 	if err != nil {
-		return "", &cliError{Message: err.Error(), Kind: kindValidation, ExitCode: ExitValidation}
+		return "", refError(err)
+	}
+	if workspaceBound {
+		parsed.ProjectName = ""
 	}
 	httpClient := prepared.Client
 	if httpClient == nil {
@@ -113,14 +112,8 @@ func resolveUIIssuePath(cmd *cobra.Command, prepared client.PreparedWebUI, rawRe
 			gatewayHeaders = map[string]string{"X-Kata-Web-Daemon": prepared.DaemonName}
 		}
 	}
-	savedProject := flags.Project
-	flags.Project = parsed.ProjectName
-	projectID, _, err := func() (int64, string, error) {
-		defer func() { flags.Project = savedProject }()
-		return resolveProjectIDAndNameWithClientHeaders(
-			cmd.Context(), httpClient, resolutionBaseURL, start, gatewayHeaders,
-		)
-	}()
+	a := daemonAPI{ctx: cmd.Context(), client: httpClient, baseURL: prepared.BaseURL}
+	projectID, _, err := resolveProjectIDAndNameForRef(a, start, parsed.ProjectName, false)
 	if err != nil {
 		return "", err
 	}

@@ -475,17 +475,6 @@ func resolveProjectIDAndNameWithClient(
 	return resolveProjectIDAndNameWithDaemonHeaders(a, startPath, nil)
 }
 
-func resolveProjectIDAndNameWithClientHeaders(
-	ctx context.Context,
-	client *http.Client,
-	baseURL string,
-	startPath string,
-	headers map[string]string,
-) (int64, string, error) {
-	return resolveProjectIDAndNameWithDaemonHeaders(
-		daemonAPI{ctx: ctx, client: client, baseURL: baseURL}, startPath, headers)
-}
-
 func resolveProjectIDAndNameWithDaemonHeaders(
 	a daemonAPI,
 	startPath string,
