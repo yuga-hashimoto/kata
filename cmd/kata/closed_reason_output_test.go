@@ -112,8 +112,8 @@ func TestClosedReasonAndSuccessorReachShowSearchAndList(t *testing.T) {
 	runCLI(t, env, dir, "close", old, "--superseded-by", replacement,
 		"--message", "Replaced by the newer plan, nothing left here.")
 
-	assert.Contains(t, runCLI(t, env, dir, "show", old), "[closed · superseded by "+replacement+"]")
-	assert.Contains(t, runCLI(t, env, dir, "show", old, "--agent"), "Successor: "+replacement)
+	assert.Contains(t, runCLI(t, env, dir, "show", old), "[closed · superseded by kata#"+replacement+"]")
+	assert.Contains(t, runCLI(t, env, dir, "show", old, "--agent"), "Successor: kata#"+replacement)
 	assert.Contains(t, runCLI(t, env, dir, "search", "zebrafish"), "closed · superseded by "+replacement+"  ")
 	list := runCLI(t, env, dir, "list", "--status", "closed")
 	assert.Contains(t, list, "· superseded by "+replacement)
@@ -138,7 +138,7 @@ func TestClosedSuccessorFormsEndToEnd(t *testing.T) {
 	canonical := createIssue(t, env, pid, "quokka canonical")
 	runCLI(t, env, dir, "close", dup, "--duplicate-of", canonical,
 		"--message", "Same report as the canonical issue.")
-	assert.Contains(t, runCLI(t, env, dir, "show", dup), "[closed · duplicate of "+canonical+"]")
+	assert.Contains(t, runCLI(t, env, dir, "show", dup), "[closed · duplicate of kata#"+canonical+"]")
 
 	old := createIssue(t, env, pid, "wombat plan")
 	foreign := createIssue(t, env, pid, "wombat replacement")

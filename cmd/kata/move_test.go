@@ -169,7 +169,11 @@ func TestMoveCLI_OldReference(t *testing.T) {
 		} {
 			t.Run(command+"/"+tc.name+"/peer projects", func(t *testing.T) {
 				out := runCLI(t, env, sourceDir, append([]string{command, oldRef}, tc.args...)...) + "\n"
-				assert.Contains(t, out, tc.prefix+peer+"\n")
+				targetRef := peer
+				if command == "show" {
+					targetRef = target.Name + "#" + peer
+				}
+				assert.Contains(t, out, tc.prefix+targetRef+"\n")
 				assert.Contains(t, out, tc.prefix+source.Name+"#"+sourcePeer+"\n")
 			})
 		}

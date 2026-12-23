@@ -184,7 +184,8 @@ func runShow(cmd *cobra.Command, issueRef, agentOperation string, opts showRunOp
 	// displayProject is "" when the issue's current project could not be shown
 	// and the ref fell back to the full UID.
 	var displayProject string
-	subjectProject := ref.ProjectName
+	// Only brief shortens peer refs relative to the subject. Show refs must work in any workspace.
+	var subjectProject string
 	if agentOperation == "brief" {
 		var identity struct {
 			Issue issueIdentityForOutput `json:"issue"`
@@ -196,8 +197,9 @@ func runShow(cmd *cobra.Command, issueRef, agentOperation string, opts showRunOp
 		if err != nil {
 			return err
 		}
-		if displayProject != "" {
-			subjectProject = displayProject
+		subjectProject = displayProject
+		if subjectProject == "" {
+			subjectProject = ref.ProjectName
 		}
 		packet, err = buildBrief(ctx, apiClient, bs, displayProject, ref.ProjectName)
 		if err != nil {
@@ -240,9 +242,6 @@ func runShow(cmd *cobra.Command, issueRef, agentOperation string, opts showRunOp
 			issueIdentityForOutput{ProjectID: b.Issue.ProjectID, UID: b.Issue.UID, ShortID: b.Issue.ShortID})
 		if err != nil {
 			return err
-		}
-		if displayProject != "" {
-			subjectProject = displayProject
 		}
 	}
 	b.Recurrence = recurrence

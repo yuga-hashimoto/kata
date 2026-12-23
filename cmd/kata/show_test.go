@@ -245,9 +245,9 @@ func TestShow_RendersLabelsAndLinksSections(t *testing.T) {
 	assert.Contains(t, out, "--- labels ---")
 	assert.Contains(t, out, "area:ui, bug")
 	// Links section: viewer (child) is on the "from" side of (from=child parent to=parent)
-	// so it reads "parent: <parent_short_id>" — its parent is the parent issue.
+	// so it reads "parent: kata#<parent_short_id>" — its parent is the parent issue.
 	assert.Contains(t, out, "--- links ---")
-	assert.Contains(t, out, "parent: "+parent)
+	assert.Contains(t, out, "parent: kata#"+parent)
 }
 
 func TestShow_AgentOutputRendersIssueBodyLabelsAndComments(t *testing.T) {
@@ -313,7 +313,7 @@ func TestShow_AgentOutputLinkRowsUseExistingLinkResponseFields(t *testing.T) {
 	out := runCLI(t, env, dir, "--agent", "show", blocker)
 
 	assert.Contains(t, out, "Links:\n")
-	assert.Contains(t, out, "- type=blocks issue="+blocked)
+	assert.Contains(t, out, "- type=blocks issue=kata#"+blocked)
 	assert.NotContains(t, out, `title="blocked title"`)
 }
 
@@ -325,8 +325,8 @@ func TestShow_AgentOutputLinkRowsUsePOVLabels(t *testing.T) {
 
 	out := runCLI(t, env, dir, "--agent", "show", blocked)
 
-	assert.Contains(t, out, "- type=blocked-by issue="+blocker)
-	assert.NotContains(t, out, "- type=blocks issue="+blocker)
+	assert.Contains(t, out, "- type=blocked-by issue=kata#"+blocker)
+	assert.NotContains(t, out, "- type=blocks issue=kata#"+blocker)
 }
 
 func TestShow_NoClaimLineOnNonFederatedUnclaimedIssue(t *testing.T) {
@@ -520,7 +520,7 @@ func TestShow_ClaimViolationsRenderForFederatedIssueAndJSONCount(t *testing.T) {
 // the link's "to" side, the rendered LABEL inverts to read from the
 // viewer's perspective: the parent slot's "to" end is the parent of
 // the "from" end, so from the parent's POV (parent of child), the link
-// reads "child: <child_short_id>".
+// reads "child: kata#<child_short_id>".
 func TestShow_LinkLabelInvertsOnToSide(t *testing.T) {
 	env, dir, pid := setupCLIWorkspace(t)
 	parent := createIssue(t, env, pid, "parent")
@@ -530,7 +530,7 @@ func TestShow_LinkLabelInvertsOnToSide(t *testing.T) {
 	createLinkViaHTTP(t, env, pid, child, "parent", parent)
 
 	out := runCLI(t, env, dir, "show", parent)
-	assert.Contains(t, out, "child: "+child,
+	assert.Contains(t, out, "child: kata#"+child,
 		"showing the parent issue must label the link as `child` from its POV")
 }
 
@@ -746,4 +746,29 @@ func TestBriefPathsRequireMatchingProject(t *testing.T) {
 	paths = briefPaths([]string{".kata.toml"}, "")
 	require.Equal(t, ".kata.toml", paths[0].Path)
 	require.Nil(t, paths[0].Exists)
+}
+
+func TestShowPeerRefsRoundTrip(t *testing.T) {
+	env, dir, _ := setupCLIWorkspace(t)
+	other, err := env.DB.CreateProject(t.Context(), "other-project")
+	require.NoError(t, err)
+	parent := createIssue(t, env, other.ID, "Parent task")
+	child := createIssue(t, env, other.ID, "Original task")
+	successor := createIssue(t, env, other.ID, "Replacement task")
+	createLinkViaHTTP(t, env, other.ID, child, "parent", parent)
+	ref := other.Name + "#" + child
+	runCLI(t, env, dir, "close", ref, "--duplicate-of", other.Name+"#"+successor, "--message", "Same report as the replacement task.")
+
+	for _, args := range [][]string{{"show", ref}, {"show", ref, "--agent"}} {
+		out := runCLI(t, env, dir, args...)
+		for _, peer := range []struct{ prefix, id, title string }{
+			{"parent: |type=parent issue=", parent, "Parent task"},
+			{"duplicate of |Successor: ", successor, "Replacement task"},
+		} {
+			match := regexp.MustCompile("(?:" + peer.prefix + ")" + `([^[:space:]\]]+)`).FindStringSubmatch(out)
+			require.Len(t, match, 2, out)
+			require.Equal(t, other.Name+"#"+peer.id, match[1])
+			assert.Contains(t, runCLI(t, env, dir, "show", match[1]), peer.title)
+		}
+	}
 }
