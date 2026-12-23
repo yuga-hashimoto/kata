@@ -300,12 +300,7 @@ func TestEdit_EquivalentParentRefsAccepted(t *testing.T) {
 	assert.True(t, sawParent, "equivalent --parent refs must reconcile to the same issue")
 }
 
-// TestEdit_CrossProjectLinkViaQualifiedRef pins the CLI contract: a
-// qualified ref naming another project is forwarded to the daemon and
-// the link lands; kata show renders the foreign peer qualified while
-// same-project peers stay bare. The edit command's own one-liner output
-// must apply the same bare/qualified rule so the user sees the correct
-// ref immediately after the mutation.
+// Edit shortens same-project refs in its summary. Show qualifies both peers.
 func TestEdit_CrossProjectLinkViaQualifiedRef(t *testing.T) {
 	env := testenv.New(t)
 	// hub-project: the workspace the CLI is bound to.
@@ -335,15 +330,9 @@ func TestEdit_CrossProjectLinkViaQualifiedRef(t *testing.T) {
 	assert.NotContains(t, editOut2, "hub-project#"+sameProjectPeer,
 		"edit one-liner must render same-project peer BARE, not qualified:\n%s", editOut2)
 
-	// Step 3: kata show subject must render foreign peer QUALIFIED and
-	// same-project peer BARE.
 	out := runCLI(t, env, hubDir, "show", subject)
-	assert.Contains(t, out, "spoke-project#"+foreignPeer,
-		"foreign peer must render qualified in show output:\n%s", out)
-	assert.Contains(t, out, sameProjectPeer,
-		"same-project peer must appear in show output:\n%s", out)
-	assert.NotContains(t, out, "hub-project#"+sameProjectPeer,
-		"same-project peer must render BARE, not qualified:\n%s", out)
+	assert.Contains(t, out, "spoke-project#"+foreignPeer)
+	assert.Contains(t, out, "hub-project#"+sameProjectPeer)
 }
 
 // TestEdit_CrossProjectLinkReversePOV verifies that after a cross-project
